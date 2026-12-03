@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import shutil
 import subprocess
 import sys
@@ -11,6 +12,7 @@ from pathlib import Path
 
 from . import __version__
 from .api import GitHubAPIError, GitHubClient
+from .health import build_health_report
 from .formatting import (
     heading,
     print_profile,
@@ -41,6 +43,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     repository = commands.add_parser("repo", help="Inspect a repository")
     repository.add_argument("repository", help="Repository in owner/name format")
+
+    health = commands.add_parser("health", help="Analyse public repository health signals")
+    health.add_argument("repository", help="Repository in owner/name format")
+    health.add_argument("--json", action="store_true", help="Print the report as JSON")
 
     compare = commands.add_parser("compare", help="Compare two repositories")
     compare.add_argument("first", help="First repository (owner/name)")
@@ -101,6 +107,22 @@ def _run(args: argparse.Namespace, client: GitHubClient) -> int:
 
     if args.command == "repo":
         print_repository_details(client.get_repository(args.repository))
+        return 0
+
+    if args.command == "health":
+        report = build_health_report(client.get_repository(args.repository))
+        if args.json:
+            print(json.dumps(report, indent=2, sort_keys=True))
+            return 0
+        heading(f"Repository health: {report['repository']}")
+        print(f"Overall signal score: {report['overall_score']}/100")
+        print("\nScore breakdown")
+        for label, score in report["scores"].items():
+            print(f"  {label.replace('_', ' ').title():<24} {score:>3}/100")
+        print("\nFindings")
+        for item in report["findings"]:
+            print(f"  [{item['level'].upper()}] {item['message']}")
+        print("\nNote: This is a metadata heuristic, not a code-quality or security audit.")
         return 0
 
     if args.command == "compare":
@@ -165,6 +187,7 @@ def interactive_menu(client: GitHubClient) -> int:
         print("4. Inspect a repository")
         print("5. Compare repositories")
         print("6. API rate-limit status")
+        print("7. Repository health report")
         print("0. Exit")
         try:
             choice = input("\nSelect an option: ").strip()
@@ -192,6 +215,9 @@ def interactive_menu(client: GitHubClient) -> int:
                 _run(argparse.Namespace(command="compare", first=first, second=second), client)
             elif choice == "6":
                 _run(argparse.Namespace(command="rate-limit"), client)
+            elif choice == "7":
+                target = input("Repository owner/name: ").strip()
+                _run(argparse.Namespace(command="health", repository=target, json=False), client)
             else:
                 print("Choose one of the listed options.")
         except (EOFError, KeyboardInterrupt):
