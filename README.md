@@ -6,7 +6,7 @@ Repo Scout uses the official GitHub REST API to search public developer profiles
 
 - **Maintainer:** [@chrono200](https://github.com/chrono200)
 - **Version:** 2.0.0
-- **Runtime:** Python 3.9+
+- **Runtime:** Python 3.10+
 - **API:** GitHub REST API
 - **Platforms:** Android Termux, Linux, macOS and Windows
 
@@ -25,7 +25,7 @@ Repo Scout only reports information returned by GitHub's API. Its ranking scores
 
 ## Requirements
 
-- Python 3.9 or newer
+- Python 3.10 or newer
 - Internet access
 - A GitHub account is not required for public, unauthenticated searches.
 
