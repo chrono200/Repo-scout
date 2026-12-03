@@ -31,7 +31,6 @@ class GitHubClient:
         url = API_ROOT + path
         if params:
             url += "?" + urllib.parse.urlencode(params)
-
         headers = {
             "Accept": "application/vnd.github+json",
             "User-Agent": USER_AGENT,
@@ -50,7 +49,6 @@ class GitHubClient:
                 message = body.get("message", str(exc))
             except (ValueError, UnicodeDecodeError):
                 message = str(exc)
-
             if exc.code in (403, 429):
                 if "rate limit" in str(message).lower() or exc.code == 429:
                     raise GitHubAPIError(
@@ -79,27 +77,9 @@ class GitHubClient:
         results = []
         for item in items:
             user = dict(item)
-            try:
-                profile = self.get("/users/" + urllib.parse.quote(user["login"], safe=""))
-                if isinstance(profile, dict):
-                    user.update({
-                        "followers": profile.get("followers", 0),
-                        "public_repos": profile.get("public_repos", 0),
-                    })
-            except (GitHubAPIError, KeyError):
-                user.setdefault("followers", 0)
-                user.setdefault("public_repos", 0)
             user["_chrono_score"] = score_user(query, user)
             results.append(user)
-        return sorted(
-            results,
-            key=lambda item: (
-                item["_chrono_score"],
-                item.get("followers", 0),
-                item.get("public_repos", 0),
-            ),
-            reverse=True,
-        )
+        return sorted(results, key=lambda item: item["_chrono_score"], reverse=True)
 
     def search_repositories(self, query: str, limit: int = 20) -> list[dict[str, Any]]:
         data = self.get(
@@ -187,22 +167,20 @@ def validate_repository(full_name: str) -> tuple[str, str]:
 
 
 def score_user(query: str, user: dict[str, Any]) -> int:
-    """Return a transparent local match score; GitHub still supplies search results."""
+    """Return a transparent local username-match score."""
     query = query.casefold().strip()
     login = str(user.get("login", "")).casefold()
-    score = 0
     if login == query:
-        score += 1000
-    elif login.startswith(query):
-        score += 300
-    elif query and query in login:
-        score += 100
-    score += min(max(int(user.get("followers", 0) or 0), 0), 500)
-    return score
+        return 1000
+    if query and login.startswith(query):
+        return 300
+    if query and query in login:
+        return 100
+    return 0
 
 
 def popularity_score(repository: dict[str, Any]) -> int:
-    """A simple, documented popularity signal, not a measure of quality."""
+    """A simple popularity signal, not a measure of software quality."""
     return (
         max(int(repository.get("stargazers_count", 0) or 0), 0) * 10
         + max(int(repository.get("forks_count", 0) or 0), 0) * 3
