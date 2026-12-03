@@ -1,25 +1,153 @@
 # Repo Scout
 
-A Termux-friendly GitHub reconnaissance and discovery CLI for exploring profiles, repositories, projects, and GitHub API data from the command line.
+**A lightweight GitHub discovery CLI for Python, Linux and Android Termux.**
 
-## Project
+Repo Scout uses the official GitHub REST API to search public developer profiles and repositories, inspect project metadata, compare repositories, and check API rate limits. It uses Python's standard library and does not require a third-party package.
 
-Repo Scout is a command-line project intended to make GitHub discovery and reconnaissance accessible from a terminal, including Android devices running Termux.
+- **Maintainer:** [@chrono200](https://github.com/chrono200)
+- **Version:** 2.0.0
+- **Runtime:** Python 3.10+
+- **API:** GitHub REST API
+- **Platforms:** Android Termux, Linux, macOS and Windows
+
+## Features
+
+- Search GitHub users and organisations, with a local username-match score.
+- Search public repositories and rank results using stars, forks and watchers.
+- Inspect profile information and a user's most-starred public repositories.
+- Inspect repository metadata, including language, license, activity and clone URL.
+- Compare two repositories using the same public metadata fields.
+- Check GitHub core and search API rate limits.
+- Use an optional personal access token for authenticated API access.
+- Run commands directly or use the interactive menu.
+
+Repo Scout only reports information returned by GitHub's API. Its ranking scores are discovery aids, not measures of software quality, trustworthiness or security.
+
+## Requirements
+
+- Python 3.10 or newer
+- Internet access
+- A GitHub account is not required for public, unauthenticated searches.
+
+No external Python dependencies are required.
 
 ## Installation
 
-See the project files and release assets for the current installation instructions. The packaged archive currently available in this repository is:
+Clone the repository:
 
-- [Repo-Scout-v1.1-fixed.zip](Repo-Scout-v1.1-fixed.zip)
+```bash
+git clone https://github.com/chrono200/Repo-scout.git
+cd Repo-scout
+```
 
-## Usage
+Run the interactive menu:
 
-Consult the included project documentation and scripts for supported commands and options. Do not assume commands or capabilities that are not implemented in the current release.
+```bash
+python repo_scout.py
+```
 
-## Compatibility
+You can also run the package:
 
-Designed with Termux and command-line use in mind.
+```bash
+python -m repo_scout
+```
 
-## Maintainer
+## Command-line usage
 
-[@chrono200](https://github.com/chrono200)
+Search users:
+
+```bash
+python repo_scout.py users octocat
+```
+
+Search repositories:
+
+```bash
+python repo_scout.py search "terminal file manager" --limit 15
+```
+
+Inspect a profile:
+
+```bash
+python repo_scout.py profile octocat
+```
+
+Inspect a repository:
+
+```bash
+python repo_scout.py repo octocat/Hello-World
+```
+
+Compare repositories:
+
+```bash
+python repo_scout.py compare psf/requests httpie/httpie
+```
+
+Check API limits:
+
+```bash
+python repo_scout.py rate-limit
+```
+
+Open a GitHub profile or repository in your browser:
+
+```bash
+python repo_scout.py open profile octocat
+python repo_scout.py open repo psf/requests
+```
+
+Clone a public repository (Git must be installed):
+
+```bash
+python repo_scout.py clone psf/requests
+python repo_scout.py clone psf/requests --directory ./requests
+```
+
+Show the installed version:
+
+```bash
+python repo_scout.py --version
+```
+
+## Optional authentication
+
+Unauthenticated requests use GitHub's public API limits. To increase the available rate limit, create a fine-grained personal access token with no repository permissions for public-data searches, then set it in your environment.
+
+Termux / Linux:
+
+```bash
+export GITHUB_TOKEN="YOUR_TOKEN"
+python repo_scout.py rate-limit
+```
+
+Do not paste tokens into source files, commit them, or share them in screenshots. Keep your token private and use only the permissions the task requires.
+
+## Tests
+
+Run the test suite with Python:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+The tests cover local ranking, input validation and request efficiency. API-backed commands require an internet connection.
+
+## GitHub API and attribution
+
+Repo Scout is an independent community project and is not affiliated with, sponsored by, or endorsed by GitHub. GitHub and the Octocat are trademarks of GitHub, Inc. This project uses the GitHub REST API and follows GitHub's published API documentation and rate limits.
+
+- [GitHub REST API documentation](https://docs.github.com/en/rest)
+- [GitHub REST API rate limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api)
+
+## Scope and responsible use
+
+Repo Scout reads public GitHub profile and repository data. It does not attempt to access private resources, bypass authentication, or modify GitHub accounts or repositories. Respect GitHub's terms, API limits and the privacy of other users.
+
+## Support
+
+For bug reports and feature requests, use the repository's [GitHub Issues](https://github.com/chrono200/Repo-scout/issues). A dedicated support email will be added once the maintainer selects the public contact address.
+
+## License
+
+No open-source license has been declared yet. Until a license is added, the repository's code remains subject to the default copyright rules.
