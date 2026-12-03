@@ -90,6 +90,20 @@ Check API limits:
 python repo_scout.py rate-limit
 ```
 
+Open a GitHub profile or repository in your browser:
+
+```bash
+python repo_scout.py open profile octocat
+python repo_scout.py open repo psf/requests
+```
+
+Clone a public repository (Git must be installed):
+
+```bash
+python repo_scout.py clone psf/requests
+python repo_scout.py clone psf/requests --directory ./requests
+```
+
 Show the installed version:
 
 ```bash
@@ -117,7 +131,7 @@ Run the test suite with Python:
 python -m unittest discover -s tests -v
 ```
 
-The tests cover local ranking and input validation. API-backed commands require an internet connection.
+The tests cover local ranking, input validation and request efficiency. API-backed commands require an internet connection.
 
 ## GitHub API and attribution
 
