@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import argparse
+import shutil
+import subprocess
 import sys
 import webbrowser
-from typing import Any
+from pathlib import Path
 
 from . import __version__
 from .api import GitHubAPIError, GitHubClient
@@ -24,27 +26,35 @@ def build_parser() -> argparse.ArgumentParser:
         description="Discover GitHub profiles and repositories from your terminal.",
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
-    subparsers = parser.add_subparsers(dest="command")
+    commands = parser.add_subparsers(dest="command")
 
-    users = subparsers.add_parser("users", help="Search GitHub users and organisations")
-    users.add_argument("query", help="Username or search phrase")
-    users.add_argument("-n", "--limit", type=int, default=20, help="Number of results (1–100)")
+    users = commands.add_parser("users", help="Search GitHub users and organisations")
+    users.add_argument("query")
+    users.add_argument("-n", "--limit", type=int, default=20)
 
-    repos = subparsers.add_parser("search", help="Search public GitHub repositories")
-    repos.add_argument("query", help="Project, language, or tool to search for")
-    repos.add_argument("-n", "--limit", type=int, default=20, help="Number of results (1–100)")
+    repos = commands.add_parser("search", help="Search public GitHub repositories")
+    repos.add_argument("query")
+    repos.add_argument("-n", "--limit", type=int, default=20)
 
-    profile = subparsers.add_parser("profile", help="Inspect a GitHub profile")
+    profile = commands.add_parser("profile", help="Inspect a GitHub profile")
     profile.add_argument("username")
 
-    repository = subparsers.add_parser("repo", help="Inspect a repository")
+    repository = commands.add_parser("repo", help="Inspect a repository")
     repository.add_argument("repository", help="Repository in owner/name format")
 
-    compare = subparsers.add_parser("compare", help="Compare two repositories")
+    compare = commands.add_parser("compare", help="Compare two repositories")
     compare.add_argument("first", help="First repository (owner/name)")
     compare.add_argument("second", help="Second repository (owner/name)")
 
-    subparsers.add_parser("rate-limit", help="Show GitHub API rate-limit status")
+    clone = commands.add_parser("clone", help="Clone a public GitHub repository")
+    clone.add_argument("repository", help="Repository in owner/name format")
+    clone.add_argument("--directory", help="Destination directory")
+
+    open_command = commands.add_parser("open", help="Open a GitHub profile or repository in a browser")
+    open_command.add_argument("kind", choices=("profile", "repo"))
+    open_command.add_argument("target", help="Username or repository in owner/name format")
+
+    commands.add_parser("rate-limit", help="Show GitHub API rate-limit status")
     return parser
 
 
@@ -111,6 +121,24 @@ def _run(args: argparse.Namespace, client: GitHubClient) -> int:
             print(f"{label:<18} {str(left if left is not None else '—'):<30} {right if right is not None else '—'}")
         return 0
 
+    if args.command == "clone":
+        repository = client.get_repository(args.repository)
+        if not shutil.which("git"):
+            raise GitHubAPIError("Git is not installed or is not on PATH.")
+        command = ["git", "clone", repository["clone_url"]]
+        if args.directory:
+            command.append(str(Path(args.directory).expanduser()))
+        print(f"Cloning {repository.get('full_name', args.repository)}...")
+        return subprocess.run(command, check=False).returncode
+
+    if args.command == "open":
+        if args.kind == "profile":
+            target = client.get_user(args.target)
+        else:
+            target = client.get_repository(args.target)
+        _open(target.get("html_url"))
+        return 0
+
     if args.command == "rate-limit":
         data = client.rate_limit()
         core = data.get("resources", {}).get("core", {})
@@ -175,8 +203,7 @@ def interactive_menu(client: GitHubClient) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = build_parser()
-    args = parser.parse_args(argv)
+    args = build_parser().parse_args(argv)
     client = GitHubClient()
     try:
         return _run(args, client)
