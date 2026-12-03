@@ -1,11 +1,11 @@
 # Repo Scout
 
-**A lightweight GitHub discovery CLI for Python, Linux and Android Termux.**
+**A lightweight GitHub discovery and repository intelligence CLI for Python, Linux and Android Termux.**
 
-Repo Scout uses the official GitHub REST API to search public developer profiles and repositories, inspect project metadata, compare repositories, and check API rate limits. It uses Python's standard library and does not require a third-party package.
+Repo Scout uses the official GitHub REST API to search public developer profiles and repositories, inspect project metadata, compare repositories, analyse maintenance and project-profile signals, and check API rate limits. It uses Python's standard library and does not require a third-party package.
 
 - **Maintainer:** [@chrono200](https://github.com/chrono200)
-- **Version:** 2.0.0
+- **Version:** 2.1.0
 - **Runtime:** Python 3.10+
 - **API:** GitHub REST API
 - **Platforms:** Android Termux, Linux, macOS and Windows
@@ -17,11 +17,12 @@ Repo Scout uses the official GitHub REST API to search public developer profiles
 - Inspect profile information and a user's most-starred public repositories.
 - Inspect repository metadata, including language, license, activity and clone URL.
 - Compare two repositories using the same public metadata fields.
+- Generate a transparent repository health report from public metadata, with maintenance, project-profile and adoption signals.
 - Check GitHub core and search API rate limits.
 - Use an optional personal access token for authenticated API access.
 - Run commands directly or use the interactive menu.
 
-Repo Scout only reports information returned by GitHub's API. Its ranking scores are discovery aids, not measures of software quality, trustworthiness or security.
+Repo Scout only reports information returned by GitHub's API. Its ranking and health scores are discovery aids, not measures of software quality, trustworthiness or security.
 
 ## Requirements
 
@@ -84,6 +85,20 @@ Compare repositories:
 python repo_scout.py compare psf/requests httpie/httpie
 ```
 
+Generate a repository health report:
+
+```bash
+python repo_scout.py health psf/requests
+```
+
+Print the same report as JSON for scripting or archiving:
+
+```bash
+python repo_scout.py health psf/requests --json
+```
+
+The report highlights public metadata signals such as recent push activity, description, topics, license, homepage, stars and forks. Scores are heuristic summaries, not code-quality or security assessments.
+
 Check API limits:
 
 ```bash
@@ -131,7 +146,7 @@ Run the test suite with Python:
 python -m unittest discover -s tests -v
 ```
 
-The tests cover local ranking, input validation and request efficiency. API-backed commands require an internet connection.
+The tests cover local ranking, input validation, request efficiency and repository health scoring. API-backed commands require an internet connection.
 
 ## GitHub API and attribution
 
